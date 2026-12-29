@@ -1,0 +1,281 @@
+{
+ "config": {
+  "frames": {
+   "inertial": "J2000",
+   "primary": "DIDYMOS_FIXED",
+   "secondary": "DIMORPHOS_FIXED"
+  },
+  "grid": {
+   "n_depth": 101,
+   "z_max_m": 0.5
+  },
+  "kernels": {
+   "base_url": "https://spiftp.esac.esa.int/data/SPICE/HERA/kernels",
+   "dir": "kernel",
+   "files": [
+    "fk/hera_v10.tf",
+    "lsk/naif0012.tls",
+    "pck/hera_didymos_v06.tpc",
+    "spk/de432s.bsp",
+    "spk/didymos_hor_000101_500101_v01.bsp",
+    "spk/didymos_gmv_260901_311001_v01.bsp"
+   ]
+  },
+  "model": {
+   "mutual_heating": false,
+   "mutual_shadowing": true,
+   "self_heating": true,
+   "self_shadowing": true,
+   "solver": "CrankNicolson"
+  },
+  "output": {
+   "dir": "output/legacy_2023"
+  },
+  "primary": {
+   "bulk_density_kg_m3": 2170.0,
+   "naif_id": -658030,
+   "shape": "shape/g_50677mm_rad_obj_didy_0000n00000_v001.obj",
+   "shape_url": "https://spiftp.esac.esa.int/data/SPICE/HERA/kernels/dsk/g_50677mm_rad_obj_didy_0000n00000_v001.obj",
+   "spice_name": "DIDYMOS",
+   "subsurface_faces": [
+    1,
+    2,
+    3,
+    4,
+    10
+   ],
+   "thermal": {
+    "conductivity_W_m_K": 0.125,
+    "density_kg_m3": 2170.0,
+    "emissivity": 0.9,
+    "heat_capacity_J_kg_K": 600.0,
+    "reflectance_ir": 0.0,
+    "reflectance_vis": 0.059
+   }
+  },
+  "run": {
+   "duration_hours": 12.0,
+   "initial_temperature": 240.0,
+   "name": "legacy_2023",
+   "spinup_secondary_rotations": 4,
+   "start_utc": "2027-02-20T00:00:00",
+   "steps_per_primary_rotation": 68
+  },
+  "secondary": {
+   "bulk_density_kg_m3": 2170.0,
+   "naif_id": -658031,
+   "shape": "shape/g_08438mm_lgt_obj_dimo_0000n00000_v002.obj",
+   "shape_url": "https://spiftp.esac.esa.int/data/SPICE/HERA/kernels/dsk/g_08438mm_lgt_obj_dimo_0000n00000_v002.obj",
+   "spice_name": "DIMORPHOS",
+   "subsurface_faces": [
+    1,
+    2,
+    3,
+    4,
+    20
+   ],
+   "thermal": {
+    "conductivity_W_m_K": 0.125,
+    "density_kg_m3": 2170.0,
+    "emissivity": 0.9,
+    "heat_capacity_J_kg_K": 600.0,
+    "reflectance_ir": 0.0,
+    "reflectance_vis": 0.059
+   }
+  }
+ },
+ "convergence": {
+  "converged": false,
+  "definition": "last full secondary rotation; force_transient = |F_c - 2F_{c-1} + F_{c-2}| / |F_c| of the rotation-mean inertial force; energy_ratio = E_emit/E_abs; heat_storage = dU/E_abs; energy_closure = (E_abs - E_emit - dU)/E_abs",
+  "primary": {
+   "energy_closure": 7.612608374750334e-5,
+   "energy_ratio": 0.9606592340749874,
+   "force_transient": 0.006835759606007821,
+   "heat_storage": 0.03926463984126512
+  },
+  "secondary": {
+   "energy_closure": 5.337988722192583e-5,
+   "energy_ratio": 0.9954078646410464,
+   "force_transient": 0.006184815114491138,
+   "heat_storage": 0.004538755471731733
+  },
+  "tolerances": {
+   "energy_closure": 0.005,
+   "force_transient": 0.001
+  }
+ },
+ "cycle_energy_budget": {
+  "primary": {
+   "closure": [
+    -0.0018196724033621185,
+    -8.474118846020769e-5,
+    -2.3352515055847984e-5,
+    -4.584953769237258e-5,
+    7.612608374750334e-5
+   ],
+   "ratio": [
+    0.8751721287176811,
+    0.9305970024155253,
+    0.9462733954893755,
+    0.9550364530981843,
+    0.9606592340749874
+   ],
+   "storage": [
+    0.12664754368568093,
+    0.06948773877293483,
+    0.05374995702568032,
+    0.045009396439508055,
+    0.03926463984126512
+   ]
+  },
+  "secondary": {
+   "closure": [
+    -0.0006810810629278588,
+    3.182124867853129e-5,
+    3.459349552321103e-5,
+    5.2892333459866e-5,
+    5.337988722192583e-5
+   ],
+   "ratio": [
+    0.9554575361148185,
+    0.9835335469673558,
+    0.9885160129297139,
+    0.9939792556422463,
+    0.9954078646410464
+   ],
+   "storage": [
+    0.04522354494810931,
+    0.016434631783965575,
+    0.0114493935747629,
+    0.005967852024293823,
+    0.004538755471731733
+   ]
+  }
+ },
+ "cycle_energy_ratio": {
+  "primary": [
+   0.8751721287176811,
+   0.9305970024155253,
+   0.9462733954893755,
+   0.9550364530981843,
+   0.9606592340749874
+  ],
+  "secondary": [
+   0.9554575361148185,
+   0.9835335469673558,
+   0.9885160129297139,
+   0.9939792556422463,
+   0.9954078646410464
+  ]
+ },
+ "deep_reset_rotations_applied": 0,
+ "depth_step_m": 0.005,
+ "force_transient": {
+  "primary": [0.03999740874946632,0.012972331510865211,0.006835759606007821],
+  "secondary": [0.05021538923354751,0.013774708898168992,0.006184815114491138]
+ },
+ "heliocentric_distance_au": 1.111911293700635,
+ "last_cycle_mean_body_fixed": {
+  "force_N": {
+   "primary": [0.004476198486751896,-0.004158403656426841,-0.07658866592929545],
+   "secondary": [0.0020851916106719853,3.228734129213877e-5,-0.003651335111891153]
+  },
+  "torque_Nm": {
+   "primary": [2.3790949345794834,0.13706451429546912,0.17726740213146844],
+   "secondary": [-0.00010710215527284254,-0.00908204032746318,-0.00021391605098216822]
+  },
+  "torque_about_centroid_Nm": {
+   "primary": [2.3790947644663354,0.13706431424407337,0.17726740305111147],
+   "secondary": [-0.00010710215527285174,-0.009082040327463192,-0.00021391605098218083]
+  }
+ },
+ "last_cycle_mean_inertial": {
+  "force_N": {
+   "primary": [0.14237666993158823,0.16635203786711272,0.15174787687534563],
+   "secondary": [0.006418250193257717,0.009792001172070311,0.007700622958672967]
+  },
+  "frame": "J2000",
+  "torque_Nm": {
+   "primary": [-0.5800744381514193,0.517433157413684,-0.13026991403781427],
+   "secondary": [-0.035355219414261375,0.021589400352454907,0.0011024364301053101]
+  },
+  "torque_about_centroid_Nm": {
+   "primary": [-0.580074878262046,0.5174334841779464,-0.13026989121883242],
+   "secondary": [-0.035355219414261424,0.02158940035245493,0.0011024364301053153]
+  }
+ },
+ "mass_kg": {
+  "primary": 5.393495404133892e11,
+  "secondary": 5.008514139195138e9,
+  "source_primary": "bulk_density_kg_m3 × shape volume (2170.0 kg/m³)",
+  "source_secondary": "bulk_density_kg_m3 × shape volume (2170.0 kg/m³)"
+ },
+ "n_steps": 1798,
+ "product_window": {
+  "et_end": 8.563969814205059e8,
+  "et_start": 8.563536691852118e8,
+  "i_end": 1798,
+  "i_start": 1436
+ },
+ "relative_acceleration_rtn": {
+  "byorp_da_dt_m_per_yr": -0.0029766920245536664,
+  "byorp_note": "da/dt = 2 <a_T> / n for a near-circular orbit; one cycle, scales as 1/mass",
+  "definition": "F_sec/m_sec - F_pri/m_pri in the mutual-orbit RTN frame, mean over the last secondary rotation",
+  "mean_N": -5.862156618165461e-13,
+  "mean_R": -4.1903103243101063e-13,
+  "mean_T": -6.904652329392775e-15,
+  "mean_separation_m": 1189.9999999880708,
+  "units": "m/s^2"
+ },
+ "rotation_period_s": {
+  "primary": 8136.000000006602,
+  "secondary": 42917.85360929352
+ },
+ "run_window_utc": ["2027-02-18T00:18:26.471","2027-02-20T12:01:52.235"],
+ "shapes": {
+  "primary": {
+   "equivalent_radius_m": 390.03836143487564,
+   "file": "shape/g_50677mm_rad_obj_didy_0000n00000_v001.obj",
+   "n_faces": 1996,
+   "volume_centroid_m": [2.4839703408813537e-6,-2.10216510646063e-6,2.1910157281538476e-6],
+   "volume_centroid_offset_m": 3.9229780410061425e-6,
+   "volume_m3": 2.4854817530570933e8
+  },
+  "secondary": {
+   "equivalent_radius_m": 81.98231675987266,
+   "file": "shape/g_08438mm_lgt_obj_dimo_0000n00000_v002.obj",
+   "n_faces": 3072,
+   "volume_centroid_m": [7.802184094992956e-16,-3.136635626067875e-15,4.626143498748348e-15],
+   "volume_centroid_offset_m": 5.6434411034626235e-15,
+   "volume_m3": 2.30807103188716e6
+  }
+ },
+ "skin_depth_m": {
+  "definition": "sqrt(4 pi P k / (rho Cp)) (package convention); e-folding depth = this / (2 pi)",
+  "primary": 0.09907404992877053,
+  "secondary": 0.22754822044863146
+ },
+ "subsurface_faces": {
+  "primary": [
+   1,
+   2,
+   3,
+   4,
+   10
+  ],
+  "secondary": [
+   1,
+   2,
+   3,
+   4,
+   20
+  ]
+ },
+ "temperature_window": {
+  "i_end": 1798,
+  "i_start": 1439
+ },
+ "time_step_s": 119.6470588236265,
+ "tpm_package": "AsteroidThermoPhysicalModels.jl v0.3.1",
+ "wall_time_s": 13.995422840118408
+}

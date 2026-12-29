@@ -1,0 +1,310 @@
+{
+ "config": {
+  "frames": {
+   "inertial": "J2000",
+   "primary": "DIDYMOS_FIXED",
+   "secondary": "DIMORPHOS_FIXED"
+  },
+  "grid": {
+   "n_depth": 101,
+   "z_max_m": 0.5
+  },
+  "kernels": {
+   "base_url": "https://spiftp.esac.esa.int/data/SPICE/HERA/kernels",
+   "dir": "kernel",
+   "files": [
+    "lsk/naif0012.tls",
+    "pck/hera_didymos_v06.tpc",
+    "fk/hera_v16.tf",
+    "spk/de432s.bsp",
+    "spk/didymos_fsp_000005_260701_270701_v01.bsp",
+    "spk/dimorphos_fsp_000005_260701_270701_v01.bsp",
+    "ck/didymos_fsp_000005_260630_270701_v01.bc",
+    "ck/dimorphos_fsp_000005_260630_270701_v01.bc"
+   ]
+  },
+  "model": {
+   "mutual_heating": true,
+   "mutual_shadowing": true,
+   "self_heating": true,
+   "self_shadowing": true,
+   "solver": "CrankNicolson"
+  },
+  "output": {
+   "dir": "output/hera_ops"
+  },
+  "primary": {
+   "bulk_density_kg_m3": 2400.0,
+   "naif_id": -658030,
+   "shape": "shape/didymos_spc_v003_4000f.obj",
+   "spice_name": "DIDYMOS",
+   "subsurface_faces": "auto",
+   "thermal": {
+    "conductivity_W_m_K": 0.125,
+    "density_kg_m3": 2170.0,
+    "emissivity": 0.9,
+    "heat_capacity_J_kg_K": 600.0,
+    "reflectance_ir": 0.0,
+    "reflectance_vis": 0.059
+   }
+  },
+  "run": {
+   "deep_reset_rotations": 3,
+   "duration_hours": 24.0,
+   "initial_temperature": "equilibrium",
+   "name": "hera_ops",
+   "spinup_secondary_rotations": 6,
+   "start_utc": "2027-02-18T00:00:00",
+   "steps_per_primary_rotation": 72
+  },
+  "secondary": {
+   "bulk_density_kg_m3": 2400.0,
+   "naif_id": -658031,
+   "shape": "shape/dimorphos_spc_v004_3000f.obj",
+   "spice_name": "DIMORPHOS",
+   "subsurface_faces": "auto",
+   "thermal": {
+    "conductivity_W_m_K": 0.125,
+    "density_kg_m3": 2170.0,
+    "emissivity": 0.9,
+    "heat_capacity_J_kg_K": 600.0,
+    "reflectance_ir": 0.0,
+    "reflectance_vis": 0.059
+   }
+  }
+ },
+ "convergence": {
+  "converged": true,
+  "definition": "last full secondary rotation; force_transient = |F_c - 2F_{c-1} + F_{c-2}| / |F_c| of the rotation-mean inertial force; energy_ratio = E_emit/E_abs; heat_storage = dU/E_abs; energy_closure = (E_abs - E_emit - dU)/E_abs",
+  "primary": {
+   "energy_closure": 2.1696458158556988e-5,
+   "energy_ratio": 1.0031496153781894,
+   "force_transient": 0.00010115242359983522,
+   "heat_storage": -0.003171311836348016
+  },
+  "secondary": {
+   "energy_closure": 2.704320322080323e-5,
+   "energy_ratio": 1.003486064946914,
+   "force_transient": 0.0005179185852714327,
+   "heat_storage": -0.003513108150134766
+  },
+  "tolerances": {
+   "energy_closure": 0.005,
+   "force_transient": 0.001
+  }
+ },
+ "cycle_energy_budget": {
+  "primary": {
+   "closure": [
+    0.1107714315536678,
+    0.0797023557823513,
+    0.03714563836530103,
+    -4.1735368903178925e-5,
+    5.240609811218465e-6,
+    1.2656151479195409e-5,
+    1.5887671129599166e-5,
+    2.1696458158556988e-5
+   ],
+   "ratio": [
+    1.0161294711600413,
+    1.0008189753798375,
+    0.997104985533749,
+    0.9980484534823393,
+    1.0003769098916653,
+    1.0015534628623535,
+    1.0024307769235044,
+    1.0031496153781894
+   ],
+   "storage": [
+    -0.12690090271370902,
+    -0.08052133116218875,
+    -0.03425062389905008,
+    0.001993281886563944,
+    -0.00038215050147659955,
+    -0.001566119013832708,
+    -0.0024466645946340116,
+    -0.003171311836348016
+   ]
+  },
+  "secondary": {
+   "closure": [
+    0.14127226226183023,
+    0.12943733196529056,
+    0.05334919701067234,
+    -7.520501183781645e-5,
+    1.093831733572319e-6,
+    1.4294131019304837e-5,
+    2.147066505669792e-5,
+    2.704320322080323e-5
+   ],
+   "ratio": [
+    1.031321571383551,
+    1.0049117862324943,
+    0.995408833244296,
+    0.9957432832467802,
+    0.999166807229312,
+    1.0010176283466237,
+    1.0023414411833316,
+    1.003486064946914
+   ],
+   "storage": [
+    -0.17259383364538122,
+    -0.1343491181977848,
+    -0.048758030254968276,
+    0.004331921765057606,
+    0.0008320989389544324,
+    -0.001031922477643008,
+    -0.002362911848388179,
+    -0.003513108150134766
+   ]
+  }
+ },
+ "cycle_energy_ratio": {
+  "primary": [
+   1.0161294711600413,
+   1.0008189753798375,
+   0.997104985533749,
+   0.9980484534823393,
+   1.0003769098916653,
+   1.0015534628623535,
+   1.0024307769235044,
+   1.0031496153781894
+  ],
+  "secondary": [
+   1.031321571383551,
+   1.0049117862324943,
+   0.995408833244296,
+   0.9957432832467802,
+   0.999166807229312,
+   1.0010176283466237,
+   1.0023414411833316,
+   1.003486064946914
+  ]
+ },
+ "deep_reset_rotations_applied": 3,
+ "depth_step_m": 0.005,
+ "force_transient": {
+  "primary": [
+   0.010503213333897454,
+   0.0036964499975548465,
+   0.004620553382569983,
+   0.000922112902697098,
+   0.00048317319130706014,
+   0.00010115242359983522
+  ],
+  "secondary": [
+   0.029322860052759154,
+   0.010766241495386767,
+   0.0034619157426500273,
+   0.0026219115843459737,
+   0.0006090123518726792,
+   0.0005179185852714327
+  ]
+ },
+ "heliocentric_distance_au": 1.1038781746354387,
+ "last_cycle_mean_body_fixed": {
+  "force_N": {
+   "primary": [0.010620911816386538,-0.007082151581120272,-0.0963179588445654],
+   "secondary": [0.0016082610665801476,0.00036201188599222764,-0.0042752569633485536]
+  },
+  "torque_Nm": {
+   "primary": [-2.6757581056250266,-0.10178628786155478,-0.6494822890506324],
+   "secondary": [0.006006059905215896,-0.00687879725625348,0.003256651655105679]
+  },
+  "torque_about_centroid_Nm": {
+   "primary": [1.6541914415508374,-1.2660312714612396,-0.08641624807597392],
+   "secondary": [0.004963916010917396,-0.003597342415371128,0.003142479852237943]
+  }
+ },
+ "last_cycle_mean_inertial": {
+  "force_N": {
+   "primary": [0.10876565648918027,0.11876198846030096,0.15334573793600184],
+   "secondary": [0.005209724296235043,0.007353923481945091,0.007194245963167611]
+  },
+  "frame": "J2000",
+  "torque_Nm": {
+   "primary": [-8.018393080943328,6.40168340500103,1.2473700266854104],
+   "secondary": [-0.04486494697127374,0.029588940353558413,0.000353411734743887]
+  },
+  "torque_about_centroid_Nm": {
+   "primary": [-2.712404008332013,2.3305249094330485,0.3293159474867974],
+   "secondary": [-0.044576461002450336,0.029320412722436115,0.00042592609432767997]
+  }
+ },
+ "mass_kg": {
+  "primary": 4.8769956169488165e11,
+  "secondary": 4.1978669426078176e9,
+  "source_primary": "bulk_density_kg_m3 × shape volume (2400.0 kg/m³)",
+  "source_secondary": "bulk_density_kg_m3 × shape volume (2400.0 kg/m³)"
+ },
+ "n_steps": 2939,
+ "product_window": {
+  "et_end": 8.562673141851717e8,
+  "et_start": 8.561808691851717e8,
+  "i_end": 2939,
+  "i_start": 2174
+ },
+ "relative_acceleration_rtn": {
+  "byorp_da_dt_m_per_yr": -0.035662482750028014,
+  "byorp_note": "da/dt = 2 <a_T> / n for a near-circular orbit; one cycle, scales as 1/mass",
+  "definition": "F_sec/m_sec - F_pri/m_pri in the mutual-orbit RTN frame, mean over the last secondary rotation",
+  "mean_N": -8.093679310936558e-13,
+  "mean_R": -3.8478794830968206e-13,
+  "mean_T": -8.67548479654791e-14,
+  "mean_separation_m": 1151.0341749402828,
+  "units": "m/s^2"
+ },
+ "rotation_period_s": {
+  "primary": 8136.000000001319,
+  "secondary": 40922.6479179835
+ },
+ "run_window_utc": ["2027-02-15T03:47:31.000","2027-02-19T00:00:45.000"],
+ "shapes": {
+  "primary": {
+   "equivalent_radius_m": 364.712659304652,
+   "file": "shape/didymos_spc_v003_4000f.obj",
+   "n_faces": 4000,
+   "volume_centroid_m": [15.868580338900205,42.43348946199186,-34.28936146916305],
+   "volume_centroid_offset_m": 56.8170148798406,
+   "volume_m3": 2.032081507062007e8
+  },
+  "secondary": {
+   "equivalent_radius_m": 74.74398911998581,
+   "file": "shape/dimorphos_spc_v004_3000f.obj",
+   "n_faces": 3000,
+   "volume_centroid_m": [-0.758139422597103,-0.24164440286648387,-0.025004643879449184],
+   "volume_centroid_offset_m": 0.7961109431154092,
+   "volume_m3": 1.7491112260865907e6
+  }
+ },
+ "skin_depth_m": {
+  "definition": "sqrt(4 pi P k / (rho Cp)) (package convention); e-folding depth = this / (2 pi)",
+  "primary": 0.09907404992873838,
+  "secondary": 0.2221960376196271
+ },
+ "subsurface_faces": {
+  "primary": [
+   1849,
+   1086,
+   590,
+   2671,
+   385,
+   3890
+  ],
+  "secondary": [
+   2392,
+   2009,
+   1516,
+   837,
+   274,
+   2978
+  ]
+ },
+ "temperature_window": {
+  "i_end": 2939,
+  "i_start": 2577
+ },
+ "time_step_s": 113.00000000001832,
+ "tpm_package": "AsteroidThermoPhysicalModels.jl v0.3.1",
+ "wall_time_s": 451.113893032074
+}

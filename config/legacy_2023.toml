@@ -1,0 +1,81 @@
+# The setup of the original notebook (pre-DART kernels and shape models, uniform 240 K start,
+# no mutual heating), run with the fixed pipeline. Kept to measure what the bug fixes change
+# on identical inputs; use config/hera_ops.toml for Hera work.
+#
+# Differences from the original notebook that are fixes, not choices:
+#  - TPM v0.3.1: net force = sum of the facet forces (v0.2.0-DEV summed only their radial parts)
+#  - rotation periods read from the kernels (the original typed 2.2593 h and 11.93 h; the PCK
+#    gives 2.2600 h and this SPK gives a 11.92 h mutual orbit)
+#  - convergence judged by the spin-up transient of the rotation-mean force and by the energy
+#    budget per rotation (heat storage included), not by the mean of the instantaneous ratio
+
+[run]
+name = "legacy_2023"
+start_utc = "2027-02-20T00:00:00"
+duration_hours = 12.0
+spinup_secondary_rotations = 4
+steps_per_primary_rotation = 68
+initial_temperature = 240.0
+
+[kernels]
+dir = "kernel"
+base_url = "https://spiftp.esac.esa.int/data/SPICE/HERA/kernels"
+files = [
+    "fk/hera_v10.tf",
+    "lsk/naif0012.tls",
+    "pck/hera_didymos_v06.tpc",
+    "spk/de432s.bsp",
+    "spk/didymos_hor_000101_500101_v01.bsp",
+    "spk/didymos_gmv_260901_311001_v01.bsp",
+]
+
+[frames]
+primary = "DIDYMOS_FIXED"
+secondary = "DIMORPHOS_FIXED"
+inertial = "J2000"
+
+[primary]
+spice_name = "DIDYMOS"
+naif_id = -658030
+shape = "shape/g_50677mm_rad_obj_didy_0000n00000_v001.obj"
+shape_url = "https://spiftp.esac.esa.int/data/SPICE/HERA/kernels/dsk/g_50677mm_rad_obj_didy_0000n00000_v001.obj"
+bulk_density_kg_m3 = 2170.0
+subsurface_faces = [1, 2, 3, 4, 10]
+
+[primary.thermal]
+conductivity_W_m_K = 0.125
+density_kg_m3 = 2170.0
+heat_capacity_J_kg_K = 600.0
+reflectance_vis = 0.059
+reflectance_ir = 0.0
+emissivity = 0.9
+
+[secondary]
+spice_name = "DIMORPHOS"
+naif_id = -658031
+shape = "shape/g_08438mm_lgt_obj_dimo_0000n00000_v002.obj"
+shape_url = "https://spiftp.esac.esa.int/data/SPICE/HERA/kernels/dsk/g_08438mm_lgt_obj_dimo_0000n00000_v002.obj"
+bulk_density_kg_m3 = 2170.0
+subsurface_faces = [1, 2, 3, 4, 20]
+
+[secondary.thermal]
+conductivity_W_m_K = 0.125
+density_kg_m3 = 2170.0
+heat_capacity_J_kg_K = 600.0
+reflectance_vis = 0.059
+reflectance_ir = 0.0
+emissivity = 0.9
+
+[grid]
+z_max_m = 0.5
+n_depth = 101
+
+[model]
+solver = "CrankNicolson"
+self_shadowing = true
+self_heating = true
+mutual_shadowing = true
+mutual_heating = false
+
+[output]
+dir = "output/legacy_2023"

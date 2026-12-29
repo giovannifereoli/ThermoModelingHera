@@ -1,0 +1,86 @@
+{
+ "temperature_statistics_K": {
+  "primary": {
+   "Mean": 258.20386081551396,
+   "Peak": 322.46382938314105,
+   "Minimum": 170.66950183063682,
+   "Range": 151.79432755250423
+  },
+  "secondary": {
+   "Mean": 242.54617553723023,
+   "Peak": 342.9981584151871,
+   "Minimum": 170.59647614076368,
+   "Range": 172.40168227442342
+  }
+ },
+ "temperature_maps": [
+  {
+   "file": "temperature_map_didymos_peak.pdf",
+   "sample": 142,
+   "hours_into_window": 4.719411764709712,
+   "T_min": 172.47305157280672,
+   "T_max": 322.1533224556552
+  },
+  {
+   "file": "temperature_map_dimorphos_peak.pdf",
+   "sample": 321,
+   "hours_into_window": 10.668529411773363,
+   "T_min": 170.8964745152119,
+   "T_max": 342.4988214338739
+  },
+  {
+   "file": "temperature_map_dimorphos_eclipse.pdf",
+   "sample": 52,
+   "hours_into_window": 1.7282352941190493,
+   "T_min": 173.21995905424868,
+   "T_max": 256.7592782842787,
+   "absorbed_power_over_median": 6.508103848515038e-10
+  }
+ ],
+ "cycle_energy_ratio": {
+  "primary": [
+   0.8751721287176811,
+   0.9305970024155253,
+   0.9462733954893755,
+   0.9550364530981843,
+   0.9606592340749874
+  ],
+  "secondary": [
+   0.9554575361148185,
+   0.9835335469673558,
+   0.9885160129297139,
+   0.9939792556422463,
+   0.9954078646410464
+  ]
+ },
+ "convergence": {
+  "converged": false,
+  "definition": "last full secondary rotation; force_transient = |F_c - 2F_{c-1} + F_{c-2}| / |F_c| of the rotation-mean inertial force; energy_ratio = E_emit/E_abs; heat_storage = dU/E_abs; energy_closure = (E_abs - E_emit - dU)/E_abs",
+  "primary": {
+   "energy_closure": 7.612608374750334e-05,
+   "energy_ratio": 0.9606592340749874,
+   "force_transient": 0.006835759606007821,
+   "heat_storage": 0.03926463984126512
+  },
+  "secondary": {
+   "energy_closure": 5.337988722192583e-05,
+   "energy_ratio": 0.9954078646410464,
+   "force_transient": 0.006184815114491138,
+   "heat_storage": 0.004538755471731733
+  },
+  "tolerances": {
+   "energy_closure": 0.005,
+   "force_transient": 0.001
+  }
+ },
+ "relative_acceleration_rtn": {
+  "byorp_da_dt_m_per_yr": -0.0029766920245536664,
+  "byorp_note": "da/dt = 2 <a_T> / n for a near-circular orbit; one cycle, scales as 1/mass",
+  "definition": "F_sec/m_sec - F_pri/m_pri in the mutual-orbit RTN frame, mean over the last secondary rotation",
+  "mean_N": -5.862156618165461e-13,
+  "mean_R": -4.1903103243101063e-13,
+  "mean_T": -6.904652329392775e-15,
+  "mean_separation_m": 1189.9999999880708,
+  "units": "m/s^2"
+ }
+}

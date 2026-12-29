@@ -1,0 +1,11 @@
+[deps]
+AsteroidShapeModels = "a7943d8e-5d65-4248-ae23-0082f5115a05"
+AsteroidThermoPhysicalModels = "ab46f4a3-3c83-4d86-98d6-41a8b1a2e76e"
+JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+SPICE = "5bab7191-041a-5c2e-a744-024b9c3a5062"
+StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
+
+[compat]
+AsteroidShapeModels = "0.6"
+AsteroidThermoPhysicalModels = "=0.3.1"
+julia = "1.10"

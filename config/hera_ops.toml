@@ -1,0 +1,101 @@
+# Binary TPM of Didymos-Dimorphos for Hera operations, with exports for Scarabaeus (SCB).
+#
+# Run:  julia --project=. scripts/run_tpm.jl config/hera_ops.toml
+# Figures: python3 figures/make_figures.py output/hera_ops
+#
+# Paths are relative to the repository root.
+
+[run]
+name = "hera_ops"
+# Product window: forces/torques at every step from start_utc for duration_hours are exported
+# for propagation. Must be inside the SPK/CK coverage (2026-07-01 .. 2027-07-01 for fsp_000005).
+start_utc = "2027-02-18T00:00:00"
+duration_hours = 24.0
+# Spin-up integrated before start_utc, in rotations of the secondary (mutual-orbit periods)
+spinup_secondary_rotations = 6
+# Time step = primary rotation period / this number (the fast rotator sets the resolution)
+steps_per_primary_rotation = 72
+# "equilibrium" = each face starts at the radiative-equilibrium temperature of its mean
+# sunlight over the first secondary rotation, self-shadowing and eclipses included
+# (see DidymosTPM.initial_temperature); or a number in K
+initial_temperature = "equilibrium"
+# Deep-layer resets in the first N spin-up rotations (DidymosTPM.reset_deep_layer!): each face's
+# column is shifted so its bottom sits at its rotation-mean surface temperature. Must leave at
+# least 3 rotations after the last reset (clamped otherwise); 0 = off
+deep_reset_rotations = 3
+
+[kernels]
+dir = "kernel"
+base_url = "https://spiftp.esac.esa.int/data/SPICE/HERA/kernels"
+# Subset of the ESA operational meta-kernel hera_ops_v182_20261105_002.tm (2026-11-05) that the
+# TPM needs. The ESA SPICE Service replaces the fsp_NNNNNN files as the orbit solution improves:
+# check kernels/mk/hera_ops.tm on the server and update the names here.
+files = [
+    "lsk/naif0012.tls",
+    "pck/hera_didymos_v06.tpc",
+    "fk/hera_v16.tf",
+    "spk/de432s.bsp",
+    "spk/didymos_fsp_000005_260701_270701_v01.bsp",
+    "spk/dimorphos_fsp_000005_260701_270701_v01.bsp",
+    "ck/didymos_fsp_000005_260630_270701_v01.bc",
+    "ck/dimorphos_fsp_000005_260630_270701_v01.bc",
+]
+
+[frames]
+# Body-fixed frames the shape models are given in (the DSK headers of the SPC models say
+# DIDYMOS_FIXED and DIMORPHOS_FIXED). DIDYMOS_CK / DIMORPHOS_CK are the operational CK frames:
+# DIMORPHOS_CK agrees with DIMORPHOS_FIXED to 0.03 deg; DIDYMOS_CK has its pole on the mutual-orbit
+# normal, 2.8 deg from the PCK pole, and a prime meridian ~111 deg away.
+primary = "DIDYMOS_FIXED"
+secondary = "DIMORPHOS_FIXED"
+inertial = "J2000"
+
+[primary]
+spice_name = "DIDYMOS"
+naif_id = -658030
+# Post-DART SPC model (DRACO), decimated from g_01165mm_spc_obj_didy_0000n00000_v003.obj with
+# tools/decimate_shape.py (the full model has 3.1 million facets)
+shape = "shape/didymos_spc_v003_4000f.obj"
+# Mass for the accelerations in the summary and figures (the SCB loader can override it).
+# ASSUMED bulk density: replace by the Hera Didymos Reference Model value.
+bulk_density_kg_m3 = 2400.0
+subsurface_faces = "auto"
+
+[primary.thermal]
+# Michel et al. (2016); Naidu et al. (2020)
+conductivity_W_m_K = 0.125
+density_kg_m3 = 2170.0
+heat_capacity_J_kg_K = 600.0
+reflectance_vis = 0.059
+reflectance_ir = 0.0
+emissivity = 0.9
+
+[secondary]
+spice_name = "DIMORPHOS"
+naif_id = -658031
+# Post-DART SPC model (DRACO), decimated from g_00243mm_spc_obj_dimo_0000n00000_v004.obj
+shape = "shape/dimorphos_spc_v004_3000f.obj"
+bulk_density_kg_m3 = 2400.0
+subsurface_faces = "auto"
+
+[secondary.thermal]
+conductivity_W_m_K = 0.125
+density_kg_m3 = 2170.0
+heat_capacity_J_kg_K = 600.0
+reflectance_vis = 0.059
+reflectance_ir = 0.0
+emissivity = 0.9
+
+[grid]
+z_max_m = 0.5
+n_depth = 101
+
+[model]
+solver = "CrankNicolson"
+self_shadowing = true
+self_heating = true
+mutual_shadowing = true
+mutual_heating = true
+
+[output]
+dir = "output/hera_ops"

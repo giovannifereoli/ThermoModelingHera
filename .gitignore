@@ -1,0 +1,22 @@
+# Interrupted atomic writes (src/DidymosTPM.jl, figstyle.py, tools/decimate_shape.py)
+*.part
+
+# Full-resolution SPC shape models (~170 MB each); the decimated OBJs in shape/ are tracked.
+# Re-download from the Hera DSK archive and rerun tools/decimate_shape.py to rebuild them.
+shape/raw/
+
+# Hera operational SPK/CK (20-30 MB each): fetched on demand by DidymosTPM.fetch_data
+# from the URLs in config/hera_ops.toml
+kernel/ck/
+kernel/spk/*fsp*.bsp
+
+# Large per-facet temperature tables of new runs (regenerate with scripts/run_tpm.jl);
+# the force/torque tables, JSON exports and run summaries stay tracked
+output/*/*/surface_temperature.csv
+output/*/*/subsurface_temperature.csv
+
+# Python and editor clutter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
