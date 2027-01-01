@@ -97,5 +97,15 @@ self_heating = true
 mutual_shadowing = true
 mutual_heating = true
 
+[spacecraft]
+# Optional reference trajectory: the infrared irradiance of the two bodies is evaluated along it
+# and written to scb_infrared.json and run_summary.json. The export itself does not depend on it
+# (SCB evaluates the field at the propagated position). Hera's planned trajectory from the ESA
+# planning meta-kernel hera_plan_v182_20261105_001.tm; it is heliocentric, and the planning Didymos
+# solution (flp_000007) agrees with the fsp_000005 one used here to < 1 m over the product window.
+spice_name = "HERA"
+naif_id = -91
+kernels = ["spk/hera_flp_000007_241007_270430_v02.bsp"]
+
 [output]
 dir = "output/hera_ops"

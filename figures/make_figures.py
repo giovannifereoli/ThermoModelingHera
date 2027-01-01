@@ -16,6 +16,7 @@ Figures (vector PDF, drawn at printed size; TW = FIG.AIAA_TW = 6.50 in):
     temperature_statistics.pdf     0.49 TW  mean / peak / minimum / range, both bodies
     thermal_force_torque.pdf       1.00 TW  body-fixed force and torque, product window
     relative_acceleration_rtn.pdf  1.00 TW  Dimorphos-minus-Didymos thermal acceleration, RTN
+    infrared_on_spacecraft.pdf     1.00 TW  infrared irradiance along the reference spacecraft trajectory
     shape_<body>.pdf               0.49 TW  shape models coloured by radius
     temperature_map_<...>.pdf      0.49 TW  surface temperature at peak insolation / in eclipse
 """
@@ -462,6 +463,55 @@ def fig_relative_acceleration(run, out):
     return S
 
 
+def fig_infrared(run, out):
+    """
+    Thermal-infrared irradiance of both bodies along the run's reference spacecraft trajectory
+    (scb_infrared.json, as the TPM pipeline evaluated it), and the spacecraft's distance to them.
+    """
+    p = os.path.join(run.dir, "scb_infrared.json")
+    S = run.S.get("infrared_on_spacecraft", {})
+    if not os.path.exists(p) or "spacecraft" not in S:
+        print("  (no reference trajectory in scb_infrared.json: skipped the infrared figure)")
+        return None
+    with open(p) as f:
+        doc = json.load(f)
+    ref = doc["reference_trajectory"]
+    t = np.asarray(doc["epochs"]["values"])
+    th = (t - t[0]) / 3600.0
+    P = np.asarray(ref["position"]["values"])
+    E = {b: np.asarray(ref["irradiance"]["values"][run.cfg[b]["spice_name"]]) for b in BODIES}
+    centre = {b: np.asarray(doc["bodies"][run.cfg[b]["spice_name"]]["center"]["values"]) for b in BODIES}
+    total = np.linalg.norm(E["primary"] + E["secondary"], axis=1)
+    ratio = total / np.asarray(ref["solar_irradiance"]["values"])
+
+    fig, axs = plt.subplots(2, 1, figsize=(TW, 0.45 + 1.45 * 2), sharex=True, layout="constrained")
+    fig.get_layout_engine().set(h_pad=0.03, hspace=0.04)
+    ax = axs[0]
+    for b in BODIES:
+        ax.plot(th, np.linalg.norm(E[b], axis=1), color=BODY_COLOR[b], lw=0.9, zorder=3)
+    ax.plot(th, total, color=MAG_COLOR, lw=0.9, ls="--", zorder=4)
+    ax.set_yscale("log")
+    ax.set_ylabel("Infrared Irradiance  [W m$^{-2}$]")
+    value_grid(ax)
+    ax = axs[1]
+    for b in BODIES:
+        ax.plot(th, np.linalg.norm(P - centre[b], axis=1) / 1e3, color=BODY_COLOR[b], lw=0.9, zorder=3)
+    ax.set_ylabel(f"Distance of {ref['spacecraft'].title()}  [km]")
+    ax.set_xlabel("Time Since Product Window Start  [h]")
+    ax.set_xlim(th[0], th[-1])
+    value_grid(ax)
+    h = [Line2D([], [], color=BODY_COLOR[b], lw=0.9) for b in BODIES]
+    h.append(Line2D([], [], color=MAG_COLOR, lw=0.9, ls="--"))
+    q = S["ratio_to_solar_irradiance"]
+    title = (f"Reference Trajectory of {ref['spacecraft'].title()}; Total / Solar Irradiance "
+             f"{sci_tex(q['min'], 1)} to {sci_tex(q['max'], 1)}")
+    fig.legend(h, [run.name[b] for b in BODIES] + ["Total"], loc="outside upper center", ncol=3,
+               fontsize=FIG.FS_NOTE, frameon=False, title=title, title_fontsize=FIG.FS_NOTE)
+    savefig(fig, os.path.join(out, "infrared_on_spacecraft.pdf"))
+    return dict(spacecraft=ref["spacecraft"], ratio_to_solar_min=float(ratio.min()),
+                ratio_to_solar_max=float(ratio.max()), irradiance_total_max_W_m2=float(total.max()))
+
+
 def fig_shapes(run, out):
     cmap = plt.get_cmap(TEMP_CMAP)
     for b in BODIES:
@@ -527,11 +577,13 @@ def main(argv=None):
     st = fig_temperature_statistics(run, out)
     fig_force_torque(run, out)
     rtn = fig_relative_acceleration(run, out)
+    ir = fig_infrared(run, out)
     fig_shapes(run, out)
     maps = fig_temperature_maps(run, out)
     report = dict(temperature_statistics_K=st, temperature_maps=maps,
                   cycle_energy_ratio={b: run.ratio[b].tolist() for b in BODIES},
-                  convergence=run.S.get("convergence"), relative_acceleration_rtn=rtn)
+                  convergence=run.S.get("convergence"), relative_acceleration_rtn=rtn,
+                  infrared_on_spacecraft=ir)
     FIG._write_bytes(os.path.join(out, "figure_numbers.json"), json.dumps(report, indent=1).encode())
 
 

@@ -3,8 +3,9 @@
 A binary **thermophysical model (TPM)** of the Didymos–Dimorphos system, the target of ESA's
 **Hera** and NASA's **DART** missions. It runs on the Hera operational SPICE kernels and the
 post-DART shape models. It exports the thermal recoil **force and torque** of both bodies (the
-Yarkovsky/BYORP and YORP drivers) for orbit and attitude propagation, in particular as a force
-model for **Scarabaeus (SCB)**.
+Yarkovsky/BYORP and YORP drivers) for orbit and attitude propagation. It also exports their
+**thermal-infrared emission**, from which the radiation pressure on a spacecraft near the system
+(Hera) follows. Both are force models for **Scarabaeus (SCB)**.
 
 The model solves the 1-D heat-conduction equation on every facet of both shape models, with
 self-shadowing, self-heating, mutual shadowing (eclipses) and mutual heating. It then sums the
@@ -23,9 +24,11 @@ pinned to v0.3.1.
 | `config/hera_ops.toml` | **Hera operations** run (current kernels, post-DART shapes). |
 | `config/legacy_2023.toml` | The original notebook's setup, rerun with the fixes (for comparison). |
 | `scb/thermal_recoil.py` | Loader of the SCB export and the `scarabaeus.CustomDynamicModel` factory; `scb/test_thermal_recoil.py` tests it. |
+| `scb/infrared.py` | Infrared field of the two bodies and its radiation pressure on a spacecraft, as a `scarabaeus.CustomDynamicModel`; `scb/test_infrared.py` tests it. |
 | `figures/make_figures.py` | All figures of a run, in the shared journal style (`figstyle.py`). |
 | `figstyle.py` | Shared figure style (verbatim copy of the style guide's module). |
 | `tools/decimate_shape.py` | Decimates the full SPC shape models (millions of facets) to TPM size. |
+| `tools/table_model_check.py` | Compares the TPM force with a Sun-angle temperature table (the form of `scb.ThermalRadiation`); see "Why not `scb.ThermalRadiation`". |
 | `TPM_Didymos_enhanced.ipynb` | Notebook driver: run, convergence, forces, figures, SCB usage. |
 | `kernel/`, `shape/` | SPICE kernels and OBJ shape models (missing files are downloaded on the first run). |
 | `output/<run>/` | Results of a run. `output/pri`, `output/sec` and `output/propagation_inputs.json` are the original notebook's results (affected by the bugs below), kept for reference. |
@@ -63,6 +66,7 @@ One TOML file per run; paths are relative to the repository root.
 | `[primary.thermal]`, `[secondary.thermal]` | `conductivity_W_m_K`, `density_kg_m3`, `heat_capacity_J_kg_K`, `reflectance_vis`, `reflectance_ir`, `emissivity` |
 | `[grid]` | `z_max_m`, `n_depth` |
 | `[model]` | `solver` (`CrankNicolson`, `ImplicitEuler`, `ExplicitEuler`), `self_shadowing`, `self_heating`, `mutual_shadowing`, `mutual_heating` |
+| `[spacecraft]` (optional) | `spice_name`, `naif_id`, `kernels` (relative to `[kernels].dir` and `base_url`): a reference trajectory along which the infrared irradiance is evaluated for the summary and the figure; the infrared export does not need it |
 | `[output]` | `dir` |
 
 The rotation periods are measured from the kernels at the start epoch (P₁ from the Didymos frame
@@ -83,6 +87,12 @@ the product window. Forces and torques are exported for the product window only.
 | `spk/didymos_fsp_000005_260701_270701_v01.bsp`, `spk/dimorphos_fsp_000005_…` | post-DART system and mutual orbit, 2026-07-01 to 2027-07-01 (P₂ = 11.367 h, separation 1.151 km) |
 | `ck/didymos_fsp_000005_…bc`, `ck/dimorphos_fsp_000005_…bc` | orientation for the CK frames |
 | `spk/de432s.bsp`, `lsk/naif0012.tls` | planets, leap seconds |
+| `spk/hera_flp_000007_241007_270430_v02.bsp` | Hera's planned trajectory (heliocentric) from the planning meta-kernel `hera_plan_v182_20261105_001.tm`; the `[spacecraft]` reference trajectory |
+
+The operational meta-kernel has no Hera trajectory past 2026-11-07, so the reference trajectory
+comes from the planning set. Its Didymos solution (`flp_000007`) agrees with the `fsp_000005` one
+used here to less than 1 m over the product window, so the two can be combined. On 2027-02-18
+Hera is 5–10 km from Didymos in this plan.
 
 The ESA SPICE Service replaces the `fsp_NNNNNN` files as the orbit solution improves. To update,
 check `kernels/mk/hera_ops.tm` on the server and change the names in the configuration. The run
@@ -135,8 +145,9 @@ the masses without a rerun.
 | `primary/`, `secondary/` `subsurface_temperature.csv` | `time`, `depth`, `face_<id>` for the stored facets | s, m, K |
 | `system/relative_acceleration_rtn.csv` | `time`; `r_rel_*` (primary → secondary, inertial); `a_R`, `a_T`, `a_N` (secondary minus primary thermal acceleration, mutual-orbit RTN); `sun_dir_*`, `sun_dir_sec_*` (unit Sun direction in each body frame); `sun_distance` | s, m, m/s², –, m |
 | `scb_thermal_recoil.json` | the Scarabaeus file (below), product window | |
+| `scb_infrared.json`, `scb_infrared_<body>.f32` | infrared exitance of every facet, facet geometry, body centres and attitudes, and the irradiance along the reference trajectory (below); product window | |
 | `propagation_inputs.json` | the original notebook's schema (`metadata`, `time_s`, per body `force/torque_bodyfixed`, `force/torque_inertial` as `{x,y,z}`, `E_in_W`, `E_out_W`), plus `torque_centroid_bodyfixed/inertial_Nm` and `volume_centroid_bodyfixed_m`; product window | s, N, N m, W |
-| `run_summary.json` | configuration, windows, periods, heliocentric distance, shapes, masses, skin depths, per-rotation energy budget and force transient, convergence verdict, last-rotation mean forces and torques, relative RTN acceleration and the BYORP estimate | |
+| `run_summary.json` | configuration, windows, periods, heliocentric distance, shapes, masses, skin depths, per-rotation energy budget and force transient, convergence verdict, last-rotation mean forces and torques, relative RTN acceleration and the BYORP estimate, infrared along the reference trajectory (`infrared_on_spacecraft`) | |
 
 `torque*` is about the body-fixed origin (the SPICE body centre) and `torque_centroid*` about
 the volume centroid. Time is TDB seconds past J2000 everywhere.
@@ -159,6 +170,32 @@ bodies   : {DIDYMOS: {...}, DIMORPHOS: {...}}, each with
     torque_about_centroid, torque_about_centroid_body_fixed : as torque, about the volume centroid
     absorbed_power, emitted_power : {units: "W", values: [n]}
 ```
+
+### `scb_infrared.json` (format `didymos-tpm-infrared`, version 1)
+
+```text
+format, format_version, frame ("J2000")
+metadata : description, tpm, model_flags, config, kernels, field, interpolation, time_step
+epochs   : as above (the product window)
+bodies   : {DIDYMOS: {...}, DIMORPHOS: {...}}, each with
+    naif_id, body_fixed_frame, shape_model, n_faces
+    mass                 : {value, units: "kg", source}         (places the barycenter)
+    faces                : {frame: <body frame>, units: "m", centers: [[x, y, z]] , normals: [[...]],
+                            areas: {units: "m^2", values: [N]}}
+    exitance             : {file: "scb_infrared_<body>.f32", dtype: "float32", byte_order: "little",
+                            shape: [n, N], layout: "row-major (epoch, face)", units: "W/m^2", definition}
+    center               : {frame: "J2000", units: "m", relative_to: "DIDYMOS", values: [[x, y, z]]}
+    rotation_to_inertial : {from: <body frame>, to: "J2000", values: [[[r11, r12, r13], [..], [..]]]}
+    emitted_power        : {units: "W", values: [n]}               (Σ exitance × area)
+reference_trajectory : {spacecraft, naif_id, kernels,               (when [spacecraft] is set)
+                        position: {frame, units: "m", relative_to: "DIDYMOS", values},
+                        irradiance: {frame, units: "W/m^2", values: {DIDYMOS: [[..]], DIMORPHOS: [[..]]}},
+                        solar_irradiance: {units: "W/m^2", values: [n]}}
+```
+
+The exitance is `ε σ T⁴ + R_ir F_rad`, the infrared leaving each facet. The scattered sunlight is
+left out. The `.f32` files (~10 MB per body for a day) are not tracked in git: a run writes
+them, and the loader says so when they are missing.
 
 ---
 
@@ -192,6 +229,74 @@ force_model = scb.ForceModelTranslation(primary_body=dimorphos, custom_models=[m
 `python -m pytest scb/test_thermal_recoil.py` checks the interpolation, units, origin terms and
 errors on a synthetic table. In an environment where `scarabaeus` imports, it also checks the
 `CustomDynamicModel`.
+
+### Infrared pressure on a spacecraft
+
+```python
+from infrared import InfraredPressure
+
+ir = InfraredPressure("output/hera_ops/scb_infrared.json")
+model = ir.dynamic_model(area_m2=12.0, cr=1.0)   # name "AsteroidInfrared", scale parameter "infrared_scale"
+force_model = scb.ForceModelTranslation(primary_body=hera, custom_models=[model])
+```
+
+- The field is the sum over the facets of both bodies, each a small Lambertian emitter:
+  `E = Σⱼ Mⱼ Aⱼ cos θⱼ / (π ρⱼ²) ŝⱼ` over the facets that face the point. `E` is the irradiance
+  vector [W/m²], pointing away from the bodies. It is evaluated at the propagated position, so
+  the model depends on position; Scarabaeus takes the position partials by finite differences.
+  One evaluation costs ~0.2 ms.
+- The spacecraft is a cannonball: `a = C_R A E / (m c)`, with the infrared cross-section `area_m2`
+  and the infrared coefficient `cr` (1 absorbing, up to 2 mirror). The mass comes from the
+  spacecraft's mass profile, or pass `mass_kg`. For a plate model, take `ir.irradiance(epoch,
+  position, origin)` and apply the plates' infrared properties.
+- The propagation origin must be Didymos, Dimorphos or the system barycenter. The barycenter is
+  placed with the file's masses, or with `InfraredPressure(..., masses={...})`.
+- In time, exitance and body centres are interpolated linearly between the TPM steps. The
+  attitudes turn at a constant rate between steps, which is exact for a uniform spin. Epochs
+  outside the window raise `InfraredPressure.EpochError`, unless `outside="zero"`.
+- `infrared_scale` can be estimated like `thermal_recoil_scale`.
+
+`python -m pytest scb/test_infrared.py` checks the field against a uniformly glowing sphere, which
+irradiates like `M (R/r)²`. It also checks the attitude and exitance interpolation, the three
+origins, the errors and, when `output/hera_ops` exists, that the loader reproduces the pipeline's
+own irradiance along the reference trajectory.
+
+### Why not `scb.ThermalRadiation`
+
+`scb.ThermalRadiation` is the recoil of the radiation a spacecraft emits. It sums
+−(2/3) σ ε A T⁴ n̂ / (m c) over flat surfaces whose temperatures come from a table of off-Sun
+angle and Sun distance. It is the model for Hera's own thermal re-radiation, with tables from the
+spacecraft thermal analysis; this TPM does not produce those. It does not fit the asteroids:
+
+- **It acts on the spacecraft.** `ForceModelTranslation` builds it for `primary_body` and divides
+  by that spacecraft's mass. The surface normals turn with the spacecraft's `attitudeMode`
+  (`CK`, `inertialFixedAttitude` or `nadirPointingSun`). Didymos facets in it would push Hera
+  with an asteroid's force over Hera's mass.
+- **A Sun-angle table cannot hold the thermal lag.** cos θ = ρ̂ · û☉ takes the same value in
+  the morning and in the afternoon, so a table averages the two branches. Their difference is
+  what drives YORP and BYORP. A table also cannot follow eclipses, shadows cast by other
+  terrain, mutual heating or the seasonal change of the subsolar latitude. In the `hera_ops`
+  window, Dimorphos loses 98 % of its absorbed power in Didymos's shadow.
+- **It has no term for** the scattered sunlight and the photons re-absorbed by other facets,
+  which ATPM includes in the force.
+
+`python3 tools/table_model_check.py output/hera_ops` measures this on a finished run, over the last
+secondary rotation. Torques are about the volume centroid. "Own ⟨a_T⟩" is −⟨F_y⟩/m₂ in
+`DIMORPHOS_FIXED`, where −Y is along-track; the relative ⟨a_T⟩ in `run_summary.json` also holds
+Didymos's term. The force error is rms|F − F_TPM| / mean|F_TPM| per step.
+
+| Model | Didymos ⟨τ_z⟩ | Dimorphos ⟨τ_z⟩ | Dimorphos own ⟨a_T⟩ | Force error, Didymos / Dimorphos |
+|-------|---------------|-----------------|---------------------|----------------------------------|
+| TPM force | −8.64 × 10⁻² N m | +3.14 × 10⁻³ N m | −8.62 × 10⁻¹⁴ m/s² | — |
+| Lambertian sum of the TPM temperatures | −9 % | −1 % | +2 % | 16 % / 11 % |
+| One table per facet, angle from its normal | −19 % | +22 % | −26 % | 43 % / 36 % |
+| One table per facet, angle from the normal turned by a fitted lag, lit and shadow tables | −15 % | −1 % | +2 % | 16 % / 11 % |
+
+The tables are fitted to the same samples they are tested on, so they show the best a table can
+do for this one day. Even the best one needs a lit and a shadow table for each of the 7000
+facets, tuned to this day's geometry, to give back a force the TPM already exports as one vector
+per step. The export therefore stays a
+time table and enters SCB through `CustomDynamicModel`.
 
 ---
 
@@ -242,6 +347,7 @@ grey marks ranges and tolerances, and output is vector PDF.
 | `temperature_statistics.pdf` | area-weighted mean, peak, minimum, range |
 | `thermal_force_torque.pdf` | body-fixed force and torque over the product window |
 | `relative_acceleration_rtn.pdf` | Dimorphos-minus-Didymos thermal acceleration in RTN, last-rotation means, BYORP estimate |
+| `infrared_on_spacecraft.pdf` | infrared irradiance of each body and in total along the reference trajectory, and the spacecraft's distance to the bodies (runs with `[spacecraft]`) |
 | `shape_<body>.pdf`, `temperature_map_<body>_<instant>.pdf` | shapes by radius; temperature at peak insolation and in eclipse, one colour scale, camera on the Sun's side |
 
 ---
@@ -275,6 +381,11 @@ grey marks ranges and tolerances, and output is vector PDF.
   the start floor (0.5 × the body's mean temperature, ≈ 99 K). Their true temperature depends
   on the seasonal history. They radiate ~5 W/m², so their effect on the force is negligible.
 - The mean-flux start, resets and convergence measures assume a uniform time step.
+- Infrared field: facets hidden from the spacecraft by other facets, or by the other body, still
+  count (exact for a convex body). Each facet is a point source, valid many facet sizes (~20 m)
+  from the surface. The spacecraft is a cannonball unless the user applies a plate model to
+  `irradiance`. The scattered sunlight (`R_vis` = 0.059, about 6 % of the infrared power) is not
+  in the export.
 
 ---
 

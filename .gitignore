@@ -9,11 +9,14 @@ shape/raw/
 # from the URLs in config/hera_ops.toml
 kernel/ck/
 kernel/spk/*fsp*.bsp
+kernel/spk/*flp*.bsp
 
 # Large per-facet temperature tables of new runs (regenerate with scripts/run_tpm.jl);
 # the force/torque tables, JSON exports and run summaries stay tracked
 output/*/*/surface_temperature.csv
 output/*/*/subsurface_temperature.csv
+# Per-face infrared exitance (~10 MB per body); scb_infrared.json names them
+output/*/scb_infrared_*.f32
 
 # Python and editor clutter
 __pycache__/

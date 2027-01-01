@@ -30,3 +30,12 @@ else
           "|energy closure| ≥ $(DidymosTPM.TOL_ENERGY_CLOSURE)): add spin-up rotations " *
           "(run.spinup_secondary_rotations); a large closure points to the time step instead."
 end
+
+ir = DidymosTPM.infrared_reference(res)
+if ir !== nothing
+    s = DidymosTPM.infrared_summary(res, ir)
+    d, E, q = s["distance_m"][cfg["primary"]["spice_name"]], s["irradiance_W_m2"]["total"], s["ratio_to_solar_irradiance"]
+    @printf("\nInfrared on %s along its reference trajectory (%.1f-%.1f km from %s):\n", s["spacecraft"],
+            d["min"] / 1e3, d["max"] / 1e3, cfg["primary"]["spice_name"])
+    @printf("  irradiance %.3g-%.3g W/m^2 (%.2e-%.2e of the solar irradiance)\n", E["min"], E["max"], q["min"], q["max"])
+end

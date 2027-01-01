@@ -88,5 +88,11 @@
   "mean_T": -8.67548479654791e-14,
   "mean_separation_m": 1151.0341749402828,
   "units": "m/s^2"
+ },
+ "infrared_on_spacecraft": {
+  "spacecraft": "HERA",
+  "ratio_to_solar_min": 0.0003697378305240908,
+  "ratio_to_solar_max": 0.0018081761813740433,
+  "irradiance_total_max_W_m2": 2.0204589404765003
  }
 }

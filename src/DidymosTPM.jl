@@ -87,10 +87,13 @@ function download_checked(url::AbstractString, filepath::AbstractString)
     return filepath
 end
 
+"Kernels of the optional `[spacecraft]` table (reference trajectory), relative to `kernels.dir`."
+spacecraft_kernels(cfg) = haskey(cfg, "spacecraft") ? String.(get(cfg["spacecraft"], "kernels", String[])) : String[]
+
 "Download every kernel and shape model of `cfg` that is not on disk yet."
 function fetch_data(cfg)
     base = cfg["kernels"]["base_url"]
-    for f in cfg["kernels"]["files"]
+    for f in vcat(cfg["kernels"]["files"], spacecraft_kernels(cfg))
         path = rootpath(joinpath(cfg["kernels"]["dir"], f))
         isfile(path) || (@info "Downloading kernel $f"; download_checked("$base/$f", path))
     end
@@ -196,6 +199,30 @@ function build_ephemerides(cfg, times)
         R_p2i = [rot(fp, fi, et) for et in times],
         R_s2i = [rot(fs, fi, et) for et in times],
     )
+end
+
+"""
+    spacecraft_trajectory(cfg, ets) -> NamedTuple or nothing
+
+Reference trajectory of the spacecraft of the optional `[spacecraft]` table: its position
+relative to the primary in the inertial frame [m] at `ets`, from the table's kernels loaded on
+top of the run's. `nothing` when the configuration has no `[spacecraft]` table.
+"""
+function spacecraft_trajectory(cfg, ets)
+    haskey(cfg, "spacecraft") || return nothing
+    s = cfg["spacecraft"]
+    paths = [rootpath(joinpath(cfg["kernels"]["dir"], f)) for f in spacecraft_kernels(cfg)]
+    foreach(SPICE.furnsh, paths)
+    fi, np = cfg["frames"]["inertial"], cfg["primary"]["spice_name"]
+    try
+        pos = [SVector{3}(SPICE.spkpos(s["spice_name"], et, fi, "NONE", np)[1]) * 1000.0 for et in ets]
+        return (name = s["spice_name"], naif_id = s["naif_id"], kernels = spacecraft_kernels(cfg), position = pos)
+    catch err
+        error("Reference trajectory of $(s["spice_name"]) over the product window: $(sprint(showerror, err))\n" *
+              "Check that [spacecraft].kernels cover the product window, or remove the [spacecraft] table.")
+    finally
+        foreach(SPICE.unload, paths)
+    end
 end
 
 # ╔═══════════════════════════════════════════════════════════════════╗
@@ -345,6 +372,7 @@ function run_tpm(cfg; show_progress::Bool=true)
     P₂ = rotation_period(fs, et0; span=5 * 86400.0)
     times, i_start, i_end, Δt = time_grid(cfg, P₁, P₂)
     ephem = build_ephemerides(cfg, times)
+    spacecraft = spacecraft_trajectory(cfg, times[i_start:i_end])
     r_helio_au = norm(ephem.r_sun[i_start]) / AU_M
     utc(et) = SPICE.et2utc(et, :ISOC, 3)
     run_window_utc = (utc(times[1]), utc(times[end]))
@@ -393,7 +421,8 @@ function run_tpm(cfg; show_progress::Bool=true)
         b => (absorbed = zeros(n), emitted = zeros(n), heat = zeros(n),
               force = zeros(SVector{3,Float64}, n), torque = zeros(SVector{3,Float64}, n),
               T_surf = zeros(length(s.faces), length(save_T)),
-              T_sub = Dict(f => zeros(grid.n_depth, length(save_T)) for f in fl))
+              T_sub = Dict(f => zeros(grid.n_depth, length(save_T)) for f in fl),
+              M_ir = zeros(Float32, length(s.faces), i_end - i_start + 1))  # product window
         for (b, s, fl) in ((:primary, shape1, faces1), (:secondary, shape2, faces2)))
 
     # Deep-layer resets: at the end of each of the first `n_reset` secondary rotations, shift
@@ -418,6 +447,7 @@ function run_tpm(cfg; show_progress::Bool=true)
             R.heat[i]     = heat_content(st, grid.Δz)
             R.force[i]    = SVector{3}(st.force)
             R.torque[i]   = SVector{3}(st.torque)
+            i ≥ i_start && ir_exitance!(view(R.M_ir, :, i - i_start + 1), st)
             if i ≥ i_T
                 k = i - i_T + 1
                 R.T_surf[:, k] .= @view st.temperature[begin, :]
@@ -458,6 +488,7 @@ function run_tpm(cfg; show_progress::Bool=true)
         thermo = (primary = tp1, secondary = tp2),
         centroid = (primary = volume_centroid(shape1), secondary = volume_centroid(shape2)),
         n_reset = n_reset,
+        spacecraft = spacecraft,
     )
     write_outputs(res)
     return res
@@ -614,6 +645,180 @@ function rtn_relative_acceleration(res)
 end
 
 # ╔═══════════════════════════════════════════════════════════════════╗
+# ║                 Thermal infrared on a spacecraft                  ║
+# ╚═══════════════════════════════════════════════════════════════════╝
+
+"""
+    ir_exitance!(dest, st) -> dest
+
+Thermal-infrared exitance of every face of one body [W/m²]: the emission `ε σ T⁴` plus the
+infrared the face reflects, `R_ir F_rad` (`F_rad`: infrared received from other faces and from
+the other body). These are the infrared terms of the emittance the package uses for the recoil;
+the scattered sunlight `R_vis (F_sun + F_scat)` is left out.
+"""
+function ir_exitance!(dest, st)
+    tp = st.problem.thermo_params
+    pick(v, i) = length(v) == 1 ? v[1] : v[i]
+    @inbounds for j in eachindex(dest)
+        T = st.temperature[begin, j]
+        dest[j] = pick(tp.emissivity, j) * σ_SB * T^4 + pick(tp.reflectance_ir, j) * st.flux_rad[j]
+    end
+    return dest
+end
+
+"""
+    ir_irradiance(p, shape, M) -> SVector{3}
+
+Thermal-infrared irradiance vector [W/m²] at the point `p` [m] in the body-fixed frame of
+`shape`. Each face is a small Lambertian emitter of exitance `M[j]`, counted when it faces `p`:
+
+    E = Σⱼ Mⱼ Aⱼ cos θⱼ / (π ρⱼ²) ŝⱼ,   ŝⱼ = (p − cⱼ) / ρⱼ,   cos θⱼ = n̂ⱼ · ŝⱼ > 0.
+
+`E` points along the propagation of the radiation, away from the body; an absorbing surface
+facing the body feels the pressure |E| / c. Faces hidden from `p` by other faces are counted too,
+which is exact for a convex body. Valid for `p` many face sizes away from the surface.
+"""
+function ir_irradiance(p, shape, M)
+    E = zero(SVector{3,Float64})
+    @inbounds for j in eachindex(M)
+        d = p - shape.face_centers[j]
+        c = dot(shape.face_normals[j], d)
+        c > 0 || continue
+        ρ² = dot(d, d)
+        E += (Float64(M[j]) * shape.face_areas[j] * c / (π * ρ² * ρ²)) * d
+    end
+    return E
+end
+
+"""
+    infrared_reference(res) -> NamedTuple or nothing
+
+Infrared irradiance [W/m²] of each body at the reference spacecraft positions of the product
+window (`[spacecraft]`, inertial frame), the solar irradiance there and the distances [m] to the
+two body centres. `nothing` without a reference trajectory.
+"""
+function infrared_reference(res)
+    sc = res.spacecraft
+    sc === nothing && return nothing
+    e, win = res.ephem, res.i_start:res.i_end
+    E = Dict(b => Vector{SVector{3,Float64}}(undef, length(win)) for b in (:primary, :secondary))
+    dist = Dict(b => zeros(length(win)) for b in (:primary, :secondary))
+    F_sun = zeros(length(win))
+    for (k, i) in enumerate(win)
+        P = sc.position[k]
+        for (b, R, r) in ((:primary, e.R_p2i[i], zero(SVector{3,Float64})),
+                          (:secondary, e.R_s2i[i], e.R_p2i[i] * e.r_sec[i]))
+            E[b][k] = R * ir_irradiance(R' * (P - r), res.shapes[b], view(res.rec[b].M_ir, :, k))
+            dist[b][k] = norm(P - r)
+        end
+        F_sun[k] = SOLAR_CONST / (norm(e.R_p2i[i] * e.r_sun[i] - P) / AU_M)^2
+    end
+    return (E = E, solar_irradiance = F_sun, distance = dist)
+end
+
+"""
+Thermal-infrared export for the radiation pressure of the two bodies on a spacecraft: the
+exitance of every face over the product window (one raw little-endian float32 file per body,
+row-major `(epoch, face)`), the face geometry in the body-fixed frames, the body centres and
+attitudes at every epoch, and the irradiance along the reference trajectory when the run has one.
+Read it with `scb/infrared.py`.
+"""
+function write_infrared(res, out, ir)
+    cfg, e = res.cfg, res.ephem
+    win = res.i_start:res.i_end
+    fi = cfg["frames"]["inertial"]
+    pname = cfg["primary"]["spice_name"]
+    rows(vs) = [collect(v) for v in vs]
+    bodies = Dict{String,Any}()
+    for b in (:primary, :secondary)
+        c, s, M = cfg[String(b)], res.shapes[b], res.rec[b].M_ir
+        file = "scb_infrared_$(lowercase(c["spice_name"])).f32"
+        atomic_write(io -> write(io, htol.(M)), joinpath(out, file))  # column-major (face, epoch)
+        rot = b == :primary ? e.R_p2i : e.R_s2i
+        centre = b == :primary ? [zero(SVector{3,Float64}) for _ in win] : [e.R_p2i[i] * e.r_sec[i] for i in win]
+        m, src = res.mass[b]
+        bodies[c["spice_name"]] = Dict(
+            "naif_id" => c["naif_id"],
+            "body_fixed_frame" => cfg["frames"][String(b)],
+            "mass" => Dict("value" => m, "units" => "kg", "source" => src),
+            "shape_model" => basename(c["shape"]),
+            "n_faces" => length(s.faces),
+            "faces" => Dict("frame" => cfg["frames"][String(b)], "units" => "m",
+                            "centers" => rows(s.face_centers), "normals" => rows(s.face_normals),
+                            "areas" => Dict("units" => "m^2", "values" => s.face_areas)),
+            "exitance" => Dict("file" => file, "dtype" => "float32", "byte_order" => "little",
+                               "shape" => [length(win), length(s.faces)], "layout" => "row-major (epoch, face)",
+                               "units" => "W/m^2",
+                               "definition" => "thermal-infrared exitance eps*sigma*T^4 + R_ir*F_rad of each face; Lambertian"),
+            "center" => Dict("frame" => fi, "units" => "m", "relative_to" => pname, "values" => rows(centre)),
+            "rotation_to_inertial" => Dict("from" => cfg["frames"][String(b)], "to" => fi,
+                                           "layout" => "3x3 matrices as rows: v_inertial = R v_body_fixed",
+                                           "values" => [[collect(rot[i][k, :]) for k in 1:3] for i in win]),
+            "emitted_power" => Dict("units" => "W", "definition" => "sum of exitance x area",
+                                    "values" => [sum(Float64.(view(M, :, k)) .* s.face_areas) for k in 1:length(win)]),
+        )
+    end
+    doc = Dict(
+        "format" => "didymos-tpm-infrared",
+        "format_version" => 1,
+        "metadata" => Dict(
+            "description" => "Thermal-infrared emission of Didymos and Dimorphos from a binary thermophysical " *
+                             "model, for the radiation pressure on a spacecraft in Scarabaeus (SCB).",
+            "generated_utc" => string(Dates.now(Dates.UTC)),
+            "tpm" => "AsteroidThermoPhysicalModels.jl v0.3.1 ($(cfg["model"]["solver"]))",
+            "model_flags" => cfg["model"],
+            "config" => basename(cfg["_config_path"]),
+            "kernels" => cfg["kernels"]["files"],
+            "field" => "E = sum_j M_j A_j cos(theta_j) / (pi rho_j^2) s_j over faces facing the point; " *
+                       "no occlusion between faces or by the other body",
+            "interpolation" => "exitance and centres linear in time, attitudes by constant-rate rotation " *
+                               "between epochs; no extrapolation",
+            "time_step" => Dict("value" => res.Δt, "units" => "s"),
+        ),
+        "epochs" => Dict("system" => "TDB", "units" => "s", "reference" => "J2000",
+                         "values" => res.times[win],
+                         "utc_start" => SPICE_et2utc_safe(res, first(win)),
+                         "utc_end" => SPICE_et2utc_safe(res, last(win))),
+        "frame" => fi,
+        "bodies" => bodies,
+    )
+    if ir !== nothing
+        sc = res.spacecraft
+        doc["reference_trajectory"] = Dict(
+            "spacecraft" => sc.name, "naif_id" => sc.naif_id, "kernels" => sc.kernels,
+            "position" => Dict("frame" => fi, "units" => "m", "relative_to" => pname, "values" => rows(sc.position)),
+            "irradiance" => Dict("frame" => fi, "units" => "W/m^2",
+                                 "values" => Dict(cfg[String(b)]["spice_name"] => rows(ir.E[b]) for b in (:primary, :secondary))),
+            "solar_irradiance" => Dict("units" => "W/m^2", "values" => ir.solar_irradiance),
+        )
+    end
+    write_json(joinpath(out, "scb_infrared.json"), doc)
+end
+
+"Summary of the infrared along the reference trajectory (for `run_summary.json`)."
+function infrared_summary(res, ir)
+    win = res.i_start:res.i_end
+    check = maximum(abs(sum(Float64.(view(res.rec[b].M_ir, :, k)) .* res.shapes[b].face_areas) /
+                        res.rec[b].emitted[i] - 1) for b in (:primary, :secondary) for (k, i) in enumerate(win))
+    doc = Dict{String,Any}("exitance_vs_emitted_power_max_rel_diff" => check)
+    ir === nothing && return doc
+    stats(v) = Dict("min" => minimum(v), "mean" => mean(v), "max" => maximum(v))
+    name(b) = res.cfg[String(b)]["spice_name"]
+    total = [norm(ir.E[:primary][k] + ir.E[:secondary][k]) for k in eachindex(ir.solar_irradiance)]
+    c₀ = 299_792_458.0
+    merge!(doc, Dict(
+        "spacecraft" => res.spacecraft.name,
+        "distance_m" => Dict(name(b) => stats(ir.distance[b]) for b in (:primary, :secondary)),
+        "irradiance_W_m2" => merge(Dict(name(b) => stats(norm.(ir.E[b])) for b in (:primary, :secondary)),
+                                   Dict("total" => stats(total))),
+        "ratio_to_solar_irradiance" => stats(total ./ ir.solar_irradiance),
+        "acceleration_per_area_to_mass" => merge(stats(total ./ c₀),
+            Dict("units" => "(m/s^2) / (m^2/kg)",
+                 "definition" => "|E_total| / c: the acceleration of an absorbing cannonball per unit area-to-mass ratio"))))
+    return doc
+end
+
+# ╔═══════════════════════════════════════════════════════════════════╗
 # ║                            Outputs                                ║
 # ╚═══════════════════════════════════════════════════════════════════╝
 
@@ -655,7 +860,11 @@ Write, under `output.dir` of the configuration:
   primary / secondary body-fixed frame [-]; `sun_distance` primary–Sun distance [m]
 - `propagation_inputs.json` : the generic force/torque export (schema in README), product window
 - `scb_thermal_recoil.json` : the Scarabaeus (SCB) file, product window (see `scb/thermal_recoil.py`)
-- `run_summary.json` : configuration, kernels, periods, grid, convergence, cycle means
+- `scb_infrared.json` and `scb_infrared_<body>.f32` : the thermal-infrared emission of the two
+  bodies, product window, for the radiation pressure on a spacecraft (see `write_infrared`,
+  `scb/infrared.py`)
+- `run_summary.json` : configuration, kernels, periods, grid, convergence, cycle means, infrared
+  along the reference trajectory
 """
 function write_outputs(res)
     cfg = res.cfg
@@ -710,7 +919,9 @@ function write_outputs(res)
     win = res.i_start:res.i_end
     write_propagation_inputs(res, joinpath(out, "propagation_inputs.json"), win)
     write_scb(res, joinpath(out, "scb_thermal_recoil.json"), win)
-    write_summary(res, joinpath(out, "run_summary.json"))
+    ir = infrared_reference(res)
+    write_infrared(res, out, ir)
+    write_summary(res, joinpath(out, "run_summary.json"); ir=ir)
     @info "Outputs written to $out"
 end
 
@@ -846,7 +1057,7 @@ function SPICE_et2utc_safe(res, i)
     return s
 end
 
-function write_summary(res, path)
+function write_summary(res, path; ir=infrared_reference(res))
     cfg = res.cfg
     e = res.ephem
     rtn = rtn_relative_acceleration(res)
@@ -913,6 +1124,7 @@ function write_summary(res, path)
             "mean_separation_m" => a_sep,
             "byorp_da_dt_m_per_yr" => 2 * aT / n_mean * 365.25 * 86400,
             "byorp_note" => "da/dt = 2 <a_T> / n for a near-circular orbit; one cycle, scales as 1/mass"),
+        "infrared_on_spacecraft" => infrared_summary(res, ir),
         "wall_time_s" => res.wall_s,
         "tpm_package" => "AsteroidThermoPhysicalModels.jl v0.3.1",
     )

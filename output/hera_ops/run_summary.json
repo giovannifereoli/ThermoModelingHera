@@ -71,6 +71,11 @@
     "reflectance_ir": 0.0,
     "reflectance_vis": 0.059
    }
+  },
+  "spacecraft": {
+   "kernels": ["spk/hera_flp_000007_241007_270430_v02.bsp"],
+   "naif_id": -91,
+   "spice_name": "HERA"
   }
  },
  "convergence": {
@@ -202,6 +207,51 @@
   ]
  },
  "heliocentric_distance_au": 1.1038781746354387,
+ "infrared_on_spacecraft": {
+  "acceleration_per_area_to_mass": {
+   "definition": "|E_total| / c: the acceleration of an absorbing cannonball per unit area-to-mass ratio",
+   "max": 6.739525583650608e-9,
+   "mean": 3.82806490077386e-9,
+   "min": 1.3726194146217718e-9,
+   "units": "(m/s^2) / (m^2/kg)"
+  },
+  "distance_m": {
+   "DIDYMOS": {
+    "max": 10277.84811705118,
+    "mean": 6680.351189051193,
+    "min": 5000.011035289746
+   },
+   "DIMORPHOS": {
+    "max": 10224.895594151827,
+    "mean": 6730.104511350029,
+    "min": 4829.617381475522
+   }
+  },
+  "exitance_vs_emitted_power_max_rel_diff": 1.8994549266793115e-9,
+  "irradiance_W_m2": {
+   "DIDYMOS": {
+    "max": 1.9594527852219221,
+    "mean": 1.1008687429933506,
+    "min": 0.39381347979692516
+   },
+   "DIMORPHOS": {
+    "max": 0.0967252390695393,
+    "mean": 0.04735229319987604,
+    "min": 0.012235333547090792
+   },
+   "total": {
+    "max": 2.0204589404765003,
+    "mean": 1.1476249859865215,
+    "min": 0.4115009482079821
+   }
+  },
+  "ratio_to_solar_irradiance": {
+   "max": 0.0018081761813740433,
+   "mean": 0.0010272006441171004,
+   "min": 0.0003697378305240908
+  },
+  "spacecraft": "HERA"
+ },
  "last_cycle_mean_body_fixed": {
   "force_N": {
    "primary": [0.010620911816386538,-0.007082151581120272,-0.0963179588445654],
@@ -306,5 +356,5 @@
  },
  "time_step_s": 113.00000000001832,
  "tpm_package": "AsteroidThermoPhysicalModels.jl v0.3.1",
- "wall_time_s": 451.113893032074
+ "wall_time_s": 458.58241081237793
 }
